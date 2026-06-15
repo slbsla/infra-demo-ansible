@@ -1,0 +1,45 @@
+---
+# Playbook : Déploiement du WAR infra-demo sur Liberty Core
+# Ansible opère en mode local (tout est sur le même hôte Docker)
+
+- name: Déploiement infra-demo sur IBM Liberty Core
+  hosts: liberty_servers
+  gather_facts: false
+
+  vars:
+    war_src: "{{ war_src | default('/workspace/infra-demo.war') }}"
+    liberty_dropins: "{{ liberty_dropins | default('/liberty-dropins') }}"
+    app_name: "{{ app_name | default('infra-demo') }}"
+
+  tasks:
+
+    - name: "Vérifier que le WAR existe"
+      stat:
+        path: "{{ war_src }}"
+      register: war_file
+
+    - name: "Échec si le WAR est absent"
+      fail:
+        msg: "WAR introuvable : {{ war_src }}"
+      when: not war_file.stat.exists
+
+    - name: "Afficher la taille du WAR"
+      debug:
+        msg: "WAR trouvé — taille : {{ (war_file.stat.size / 1024 / 1024) | round(2) }} Mo"
+
+    - name: "Copier le WAR dans Liberty dropins"
+      copy:
+        src: "{{ war_src }}"
+        dest: "{{ liberty_dropins }}/{{ app_name }}.war"
+        mode: '0644'
+      register: deploy_result
+
+    - name: "Résultat du déploiement"
+      debug:
+        msg: "✅ {{ app_name }}.war déployé dans {{ liberty_dropins }} — Liberty va le détecter automatiquement"
+      when: deploy_result.changed
+
+    - name: "WAR déjà à jour"
+      debug:
+        msg: "ℹ️ Le WAR n'a pas changé — pas de redéploiement nécessaire"
+      when: not deploy_result.changed

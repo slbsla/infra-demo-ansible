@@ -7,20 +7,20 @@
   gather_facts: false
 
   vars:
-    war_src: "{{ war_src | default('/workspace/infra-demo.war') }}"
-    liberty_dropins: "{{ liberty_dropins | default('/liberty-dropins') }}"
-    app_name: "{{ app_name | default('infra-demo') }}"
+    _war_src: "{{ war_src | default('/workspace/infra-demo.war') }}"
+    _liberty_dropins: "{{ liberty_dropins | default('/liberty-dropins') }}"
+    _app_name: "{{ app_name | default('infra-demo') }}"
 
   tasks:
 
     - name: "Vérifier que le WAR existe"
       stat:
-        path: "{{ war_src }}"
+        path: "{{ _war_src }}"
       register: war_file
 
     - name: "Échec si le WAR est absent"
       fail:
-        msg: "WAR introuvable : {{ war_src }}"
+        msg: "WAR introuvable : {{ _war_src }}"
       when: not war_file.stat.exists
 
     - name: "Afficher la taille du WAR"
@@ -29,14 +29,14 @@
 
     - name: "Copier le WAR dans Liberty dropins"
       copy:
-        src: "{{ war_src }}"
-        dest: "{{ liberty_dropins }}/{{ app_name }}.war"
+        src: "{{ _war_src }}"
+        dest: "{{ _liberty_dropins }}/{{ _app_name }}.war"
         mode: '0644'
       register: deploy_result
 
     - name: "Résultat du déploiement"
       debug:
-        msg: "✅ {{ app_name }}.war déployé dans {{ liberty_dropins }} — Liberty va le détecter automatiquement"
+        msg: "✅ {{ _app_name }}.war déployé dans {{ _liberty_dropins }} — Liberty va le détecter"
       when: deploy_result.changed
 
     - name: "WAR déjà à jour"
